@@ -19,4 +19,10 @@ One player clicks **Host a game** and shares the 5-letter room code (or the invi
 
 ## How it works
 
-The host's browser runs the game. Players first try to connect straight to the host (peer to peer, through PeerJS). If that doesn't open within about 6 seconds, which often happens between different networks such as office Wi-Fi and mobile data, they connect through a free public relay server instead (MQTT over secure WebSockets, through HiveMQ or EMQX). Mixed groups work fine. The leaderboard is saved in the host's browser. If the host closes their tab, the game ends for everyone.
+The host's browser runs the game. Players first try to connect straight to the host (peer to peer, through PeerJS). If that doesn't open within about 6 seconds, which often happens between different networks such as office Wi-Fi and mobile data, they connect through a free public relay server instead (MQTT over secure WebSockets, through shiftr.io, HiveMQ or EMQX). Mixed groups work fine.
+
+## Troubleshooting
+
+- **Everyone must be on the same version.** The version number is shown at the bottom of the rules panel. After an update, everyone (the host especially) should hard-reload with Ctrl+F5 (Cmd+Shift+R on a Mac). The host then shares the new room code.
+- The host's Room code panel shows which routes are working (Direct / Relay). A joining player's screen shows the same while connecting.
+- If a player's screen says the network blocks the game's connections, try a different network, such as a phone hotspot. The leaderboard is saved in the host's browser. If the host closes their tab, the game ends for everyone.

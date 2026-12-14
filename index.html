@@ -80,7 +80,15 @@ li.me{box-shadow:inset 0 0 0 1px var(--teal)}
 const W=41,H=23,ROUND=180,POWER=5,PP_RESPAWN=10,PREFIX='sintricks';
 const VERSION='2.1';
 /* Paste the Firebase web app config here (Project settings → Your apps). */
-const FIREBASE_CONFIG=null;
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyAUNgHTtcVU3vejeu1vx-2Zx8kXUhrgPK4",
+  authDomain:"sintricks-c8bef.firebaseapp.com",
+  databaseURL:"https://sintricks-c8bef-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId:"sintricks-c8bef",
+  storageBucket:"sintricks-c8bef.firebasestorage.app",
+  messagingSenderId:"1085794850935",
+  appId:"1:1085794850935:web:181d84f8f4d633851b0e72"
+};
 const rid=n=>Array.from({length:n},()=>'abcdefghijkmnpqrstuvwxyz23456789'[Math.random()*32|0]).join('');
 const COL=[{n:'Teal',c:'#00B9AD'},{n:'Lime',c:'#b8f05a'},{n:'Sky',c:'#5aa9ff'},{n:'Pink',c:'#ff6fb1'},{n:'Orange',c:'#ffa24a'}];
 const DIRS=[{x:0,y:-1},{x:-1,y:0},{x:0,y:1},{x:1,y:0}];

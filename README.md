@@ -19,4 +19,4 @@ One player clicks **Host a game** and shares the 5-letter room code (or the invi
 
 ## How it works
 
-The host's browser runs the game, and players connect to it peer to peer through PeerJS. The leaderboard is saved in the host's browser. If the host closes their tab, the game ends for everyone.
+The host's browser runs the game. Players first try to connect straight to the host (peer to peer, through PeerJS). If that doesn't open within about 6 seconds, which often happens between different networks such as office Wi-Fi and mobile data, they connect through a free public relay server instead (MQTT over secure WebSockets, through HiveMQ or EMQX). Mixed groups work fine. The leaderboard is saved in the host's browser. If the host closes their tab, the game ends for everyone.

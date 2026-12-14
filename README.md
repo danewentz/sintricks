@@ -1,4 +1,4 @@
-# Sintrex Network Run
+# Sintricks
 
 An online maze battle for up to 5 players, in a single HTML file. No install and no accounts.
 

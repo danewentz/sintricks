@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sintrex Network Run</title>
+<title>Sintricks</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
@@ -53,7 +53,7 @@ li.me{box-shadow:inset 0 0 0 1px var(--teal)}
 </style>
 </head>
 <body>
-<header><h1>Sintrex Network Run</h1><span>Online maze battle for up to 5 players · A Sintrex game</span></header>
+<header><h1>Sintricks</h1><span>Online maze battle for up to 5 players · A Sintrex game</span></header>
 <main>
   <div id="stage"><div id="wrap"><canvas id="cv"></canvas><div id="ov"></div></div></div>
   <aside>
@@ -557,7 +557,7 @@ function home(err){
   phase='idle';me=-1;P=[null,null,null,null,null];
   if(!map){map=genMaze();pel=new Uint8Array(W*H);pp=[];drawMaze(bgC.getContext('2d'))}
   const hc=(location.hash||'').slice(1).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
-  showOv(`<h2>Sintrex Network Run</h2>
+  showOv(`<h2>Sintricks</h2>
     <p>Up to 5 players race around the network eating pellets. Grab a power pellet and you can eat the other players.</p>
     <div class="row"><button class="btn ${hc?'':'pri'}" data-act="host">Host a game</button></div>
     <p class="sm" style="margin-bottom:8px">or join a friend's game with their code</p>

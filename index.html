@@ -69,14 +69,14 @@ li.me{box-shadow:inset 0 0 0 1px var(--teal)}
     </div>
     <div class="pan"><h3 id="status">Scoreboard</h3><ol id="sb"></ol><p class="sm" id="hint"></p></div>
     <div class="pan"><h3>Leaderboard</h3><ol id="lb"></ol><p class="sm" id="lbNote">Only the top scorer of each round makes the board.</p></div>
-    <div class="pan sm">Arrow keys or WASD to move (swipe on a phone). Eat pellets for 10 points. Grab a big glowing power pellet to power up for 8 seconds, then catch another player to eat them for 300 points. Each round lasts 3 minutes or until the pellets run out.</div>
+    <div class="pan sm">Arrow keys or WASD to move (swipe on a phone). Eat pellets for 10 points. Grab a big glowing power pellet to power up for 5 seconds, then catch another player to eat them for 300 points. Power pellets come back 10 seconds after being eaten. Each round lasts 3 minutes or until the pellets run out.</div>
   </aside>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
-const W=41,H=23,ROUND=180,POWER=8,PP_RESPAWN=25,PREFIX='sintrex-netrun-';
+const W=41,H=23,ROUND=180,POWER=5,PP_RESPAWN=10,PREFIX='sintrex-netrun-';
 const COL=[{n:'Teal',c:'#00B9AD'},{n:'Lime',c:'#b8f05a'},{n:'Sky',c:'#5aa9ff'},{n:'Pink',c:'#ff6fb1'},{n:'Orange',c:'#ffa24a'}];
 const DIRS=[{x:0,y:-1},{x:-1,y:0},{x:0,y:1},{x:1,y:0}];
 const SPAWN=[{x:5,y:5},{x:35,y:5},{x:5,y:17},{x:35,y:17},{x:20,y:11}];

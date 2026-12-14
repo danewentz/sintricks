@@ -13,7 +13,7 @@ One player clicks **Host a game** and shares the 5-letter room code (or the invi
 
 - Arrow keys or WASD to move (swipe on a phone).
 - Pellets are worth 10 points.
-- A power pellet powers you up for 8 seconds. Catch a player who isn't powered up to eat them for 300 points.
+- There are 8 power pellets. One powers you up for 8 seconds. Catch a player who isn't powered up to eat them for 300 points. Players without power pass straight through each other.
 - Rounds last 3 minutes or until the pellets run out.
 - Only the top scorer of each round enters a name and goes on the leaderboard (top 10).
 

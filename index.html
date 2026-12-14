@@ -44,6 +44,7 @@ aside{display:grid;gap:12px}
 ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 li{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;background:#ffffff08}
 li i{width:12px;height:12px;border-radius:50%;flex:none}
+li img{width:28px;height:28px;flex:none;margin:-4px 0}
 li .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 li b{font-variant-numeric:tabular-nums}
 li .rk{color:var(--soft);width:1.4em;font-variant-numeric:tabular-nums}
@@ -79,10 +80,24 @@ const W=41,H=23,ROUND=180,POWER=8,PP_RESPAWN=25,PREFIX='sintrex-netrun-';
 const COL=[{n:'Teal',c:'#00B9AD'},{n:'Lime',c:'#b8f05a'},{n:'Sky',c:'#5aa9ff'},{n:'Pink',c:'#ff6fb1'},{n:'Orange',c:'#ffa24a'}];
 const DIRS=[{x:0,y:-1},{x:-1,y:0},{x:0,y:1},{x:1,y:0}];
 const SPAWN=[{x:5,y:5},{x:35,y:5},{x:5,y:17},{x:35,y:17},{x:20,y:11}];
-const PPOS=[{x:1,y:1},{x:39,y:1},{x:1,y:21},{x:39,y:21},{x:13,y:11},{x:27,y:11}];
+const PPOS=[{x:1,y:1},{x:39,y:1},{x:1,y:21},{x:39,y:21},{x:13,y:11},{x:27,y:11},{x:19,y:1},{x:21,y:21}];
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),wrap=$('wrap'),ov=$('ov');
 const bgC=document.createElement('canvas');
+const ICON=COL.map((c,i)=>{
+  const s=56,k=document.createElement('canvas');k.width=k.height=s;
+  const g=k.getContext('2d'),R=s*.3;
+  g.translate(s/2,s/2+R*.3);g.strokeStyle=g.fillStyle=c.c;g.lineWidth=R*.16;
+  const dot=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()};
+  for(const a of(i%2?[-.45,.45]:[0])){g.beginPath();g.moveTo(R*a*.6,-R*.8);g.lineTo(R*a,-R*1.3);g.stroke();dot(R*a,-R*1.3,R*.16)}
+  dot(0,0,R*.92);
+  g.fillStyle='#080808';g.beginPath();
+  if(g.roundRect)g.roundRect(-R*.6,-R*.42,R*1.2,R*.5,R*.25);else g.rect(-R*.6,-R*.42,R*1.2,R*.5);
+  g.fill();g.fillStyle='#fff';dot(-R*.26,-R*.17,R*.12);dot(R*.26,-R*.17,R*.12);
+  g.fillStyle='#080808';g.beginPath();g.ellipse(0,R*.4,R*.16,R*.07,0,0,Math.PI*2);g.fill();
+  return k.toDataURL();
+});
+const icon=s=>`<img src="${ICON[s]||ICON[0]}" alt="" width="28" height="28">`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const clean=n=>String(n==null?'':n).replace(/[\u0000-\u001f\u007f-\u009f<>]/g,'').trim().slice(0,16);
 
@@ -404,7 +419,7 @@ function onEnd(d){
 function renderEnd(){
   if(!endInfo)return;
   const e=endInfo;
-  const rows=e.sc.map(([s,sc])=>`<li class="${s===me?'me':''}"><i style="background:${(COL[s]||COL[0]).c}"></i><span class="nm">${esc(names[s]||'Player')}${s===me?' (you)':''}</span><b>${(sc|0).toLocaleString()}</b></li>`).join('');
+  const rows=e.sc.map(([s,sc])=>`<li class="${s===me?'me':''}">${icon(s)}<span class="nm">${esc(names[s]||'Player')}${s===me?' (you)':''}</span><b>${(sc|0).toLocaleString()}</b></li>`).join('');
   let mid;
   if(e.w<0)mid='<p>Nobody scored this round.</p>';
   else if(!e.saved&&e.w===me)mid=`<p><b>You topped the round with ${e.s.toLocaleString()}!</b> Enter your name for the leaderboard.</p>
@@ -538,8 +553,8 @@ function side(){
   const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
   const st=phase==='play'?`Round ${round} · ${fmt(tm)} left`:phase==='count'?`Round ${round} starting`:phase==='end'?`Round ${round} over`:phase==='lobby'?'Waiting to start':'Scoreboard';
   const pl=P.filter(Boolean).sort((a,b)=>b.score-a.score);
-  const sb=pl.length?pl.map(v=>`<li class="${v.slot===me?'me':''}"><i style="background:${COL[v.slot].c}"></i><span class="nm">${esc(names[v.slot])}${v.slot===me?' (you)':''}</span>${v.power>0?'<span class="pw">POWER</span>':''}<b>${v.score.toLocaleString()}</b></li>`).join(''):'<li class="sm">No players yet.</li>';
-  const lbh=lb.length?lb.map((e,i)=>`<li><span class="rk">${i+1}</span><i style="background:${(COL[e.c]||COL[0]).c}"></i><span class="nm">${esc(e.n)}</span><b>${e.s.toLocaleString()}</b></li>`).join(''):'<li class="sm">No scores yet. Win a round to get on the board.</li>';
+  const sb=pl.length?pl.map(v=>`<li class="${v.slot===me?'me':''}">${icon(v.slot)}<span class="nm">${esc(names[v.slot])}${v.slot===me?' (you)':''}</span>${v.power>0?'<span class="pw">POWER</span>':''}<b>${v.score.toLocaleString()}</b></li>`).join(''):'<li class="sm">No players yet.</li>';
+  const lbh=lb.length?lb.map((e,i)=>`<li><span class="rk">${i+1}</span>${icon(e.c)}<span class="nm">${esc(e.n)}</span><b>${e.s.toLocaleString()}</b></li>`).join(''):'<li class="sm">No scores yet. Win a round to get on the board.</li>';
   const mine=P[me];
   const hint=mine&&mine.power>0?"You're powered up. Catch another player!":role==='host'?"You're hosting: keep this tab open, or the game ends for everyone.":'';
   const goTxt=role==='host'&&(phase==='lobby'||phase==='end')?(phase==='lobby'?'Start round':'Start next round'):'';

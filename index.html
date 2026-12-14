@@ -69,7 +69,7 @@ li.me{box-shadow:inset 0 0 0 1px var(--teal)}
     </div>
     <div class="pan"><h3 id="status">Scoreboard</h3><ol id="sb"></ol><p class="sm" id="hint"></p></div>
     <div class="pan"><h3>Leaderboard</h3><ol id="lb"></ol><p class="sm" id="lbNote">Only the top scorer of each round makes the board.</p></div>
-    <div class="pan sm">Arrow keys or WASD to move (swipe on a phone). Eat pellets for 10 points. Grab a big glowing power pellet to power up for 5 seconds, then catch another player to eat them for 300 points. Power pellets come back 10 seconds after being eaten. Each round lasts 3 minutes or until the pellets run out.</div>
+    <div class="pan sm">Arrow keys or WASD to move (swipe on a phone). Eat pellets for 10 points. Grab a big glowing power pellet to power up for 5 seconds: pellets are worth double, and catching another player gets you 20 points and sends them back to respawn after 3 seconds. Power pellets come back 10 seconds after being eaten. Each round lasts 3 minutes or until the pellets run out.</div>
   </aside>
 </main>
 
@@ -291,11 +291,11 @@ function hostTick(dt){
 }
 function hostEat(p){
   const c=(Math.round(p.x)%W+W)%W,r=Math.round(p.y),i=r*W+c;
-  if(pel[i]){pel[i]=0;left--;p.score+=10;eaten.push(i)}
+  if(pel[i]){pel[i]=0;left--;p.score+=p.power>0?20:10;eaten.push(i)}
   for(const q of pp)if(q.on&&q.x===c&&q.y===r){q.on=false;q.rt=PP_RESPAWN;p.power=POWER;p.score+=50;evq.push(['pow',p.slot])}
 }
 function gobble(a,b){
-  a.score+=300;b.alive=false;b.deadT=2;b.power=0;
+  a.score+=20;b.alive=false;b.deadT=3;b.power=0;
   evq.push(['eat',a.slot,b.slot,+b.x.toFixed(2),+b.y.toFixed(2)]);
 }
 function endRound(){
@@ -319,7 +319,7 @@ function saveName(n){
 }
 function stateMsg(){
   return{t:'s',ph:phase,tm:+tm.toFixed(1),
-    pl:P.filter(Boolean).map(p=>[p.slot,+p.x.toFixed(3),+p.y.toFixed(3),p.dir?DIRS.indexOf(p.dir):-1,p.score,+Math.max(0,p.power).toFixed(1),p.alive?1:0,p.inv>0?1:0]),
+    pl:P.filter(Boolean).map(p=>[p.slot,+p.x.toFixed(3),+p.y.toFixed(3),p.dir?DIRS.indexOf(p.dir):-1,p.score,+Math.max(0,p.power).toFixed(1),p.alive?1:0,p.inv>0?1:0,p.alive?0:+Math.max(0,p.deadT).toFixed(1)]),
     e:eaten,pp:pp.map(q=>q.on?1:0),ev:evq};
 }
 
@@ -385,7 +385,7 @@ function applyState(d){
     const s=a[0]|0;if(s<0||s>4)continue;seen.add(s);
     let v=P[s];if(!v)v=P[s]={slot:s,dx:+a[1],dy:+a[2],anim:0,alive:true};
     const was=v.alive;
-    v.x=+a[1]||0;v.y=+a[2]||0;v.dir=DIRS[a[3]]||null;v.score=a[4]|0;v.power=+a[5]||0;v.alive=!!a[6];v.inv=!!a[7];
+    v.x=+a[1]||0;v.y=+a[2]||0;v.dir=DIRS[a[3]]||null;v.score=a[4]|0;v.power=+a[5]||0;v.alive=!!a[6];v.inv=!!a[7];v.deadT=+a[8]||0;
     if(was&&!v.alive){v.deathX=v.dx;v.deathY=v.dy;v.deathAt=t}
     if((!was&&v.alive)||v.snap){v.dx=v.x;v.dy=v.y;v.snap=false}
   }
@@ -403,7 +403,7 @@ function handleEvents(ev){
     else if(e[0]==='eat'){
       const a=e[1]|0,b=e[2]|0,v=P[b];
       if(role==='host'&&v){v.deathX=+e[3];v.deathY=+e[4];v.deathAt=t}
-      pops.push({x:+e[3]||0,y:+e[4]||0,txt:'+300',c:(COL[a]||COL[0]).c,t:1.2});
+      pops.push({x:+e[3]||0,y:+e[4]||0,txt:'+20',c:(COL[a]||COL[0]).c,t:1.2});
       if(b===me)beep(620,.9,'sawtooth',.05,55);else if(a===me)beep(300,.3,'square',.05,1400);else beep(400,.15,'square',.03,200);
     }
     else if(e[0]==='go')tune([523,659,784]);
@@ -553,7 +553,7 @@ function side(){
   const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
   const st=phase==='play'?`Round ${round} · ${fmt(tm)} left`:phase==='count'?`Round ${round} starting`:phase==='end'?`Round ${round} over`:phase==='lobby'?'Waiting to start':'Scoreboard';
   const pl=P.filter(Boolean).sort((a,b)=>b.score-a.score);
-  const sb=pl.length?pl.map(v=>`<li class="${v.slot===me?'me':''}">${icon(v.slot)}<span class="nm">${esc(names[v.slot])}${v.slot===me?' (you)':''}</span>${v.power>0?'<span class="pw">POWER</span>':''}<b>${v.score.toLocaleString()}</b></li>`).join(''):'<li class="sm">No players yet.</li>';
+  const sb=pl.length?pl.map(v=>`<li class="${v.slot===me?'me':''}">${icon(v.slot)}<span class="nm">${esc(names[v.slot])}${v.slot===me?' (you)':''}</span>${!v.alive?`<span class="pw">Respawn ${Math.max(1,Math.ceil(v.deadT||0))}</span>`:v.power>0?'<span class="pw">POWER</span>':''}<b>${v.score.toLocaleString()}</b></li>`).join(''):'<li class="sm">No players yet.</li>';
   const lbh=lb.length?lb.map((e,i)=>`<li><span class="rk">${i+1}</span>${icon(e.c)}<span class="nm">${esc(e.n)}</span><b>${e.s.toLocaleString()}</b></li>`).join(''):'<li class="sm">No scores yet. Win a round to get on the board.</li>';
   const mine=P[me];
   const hint=mine&&mine.power>0?"You're powered up. Catch another player!":role==='host'?"You're hosting: keep this tab open, or the game ends for everyone.":'';
@@ -636,7 +636,7 @@ function frame(now){
   }
   pops=pops.filter(o=>(o.t-=dt)>0);
   const mine=P[me];
-  if(mine){if(mine.score>myLast&&phase==='play'){const g=mine.score-myLast;if(g%300!==0&&g<300){mine.ch=!mine.ch;beep(mine.ch?440:520,.05,'triangle',.03)}}myLast=mine.score}
+  if(mine){if(mine.score>myLast&&phase==='play'){const g=mine.score-myLast;if(g===10||g===20){mine.ch=!mine.ch;beep(mine.ch?440:520,.05,'triangle',.03)}}myLast=mine.score}
   draw();
   sideT-=dt;if(sideT<=0){sideT=.2;side()}
   requestAnimationFrame(frame);

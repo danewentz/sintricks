@@ -78,7 +78,7 @@ li.me{box-shadow:inset 0 0 0 1px var(--teal)}
 <script>
 {
 const W=41,H=23,ROUND=180,POWER=5,PP_RESPAWN=10,PREFIX='sintrex-netrun-';
-const VERSION='1.3',BROKERS=[{u:'wss://public.cloud.shiftr.io',o:{username:'public',password:'public'}},{u:'wss://broker.hivemq.com:8884/mqtt'},{u:'wss://broker.emqx.io:8084/mqtt'}],TOP='sintricks/v2/';
+const VERSION='1.4',BROKERS=[{n:'shiftr',u:'wss://public.cloud.shiftr.io',o:{username:'public',password:'public'}},{n:'HiveMQ',u:'wss://broker.hivemq.com:8884/mqtt'},{n:'EMQX',u:'wss://broker.emqx.io:8084/mqtt'}],TOP='sintricks/v2/';
 const ICE={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}],sdpSemantics:'unified-plan'},debug:0};
 const rid=n=>Array.from({length:n},()=>'abcdefghijkmnpqrstuvwxyz23456789'[Math.random()*32|0]).join('');
 const COL=[{n:'Teal',c:'#00B9AD'},{n:'Lime',c:'#b8f05a'},{n:'Sky',c:'#5aa9ff'},{n:'Pink',c:'#ff6fb1'},{n:'Orange',c:'#ffa24a'}];
@@ -238,9 +238,9 @@ function newCode(){
   code=Array.from({length:5},()=>A[Math.random()*A.length|0]).join('');
   $('code').textContent=code;
 }
-let p2pOk=false,relayN=0;
+let p2pOk=false,relayN=0,relayUp=new Set(),heard=0;
 function roomTip(){
-  const routes=`Direct: ${p2pOk?'ready':'unavailable'} · Relay: ${relayN?relayN+' of '+BROKERS.length+' servers':'unavailable'}`;
+  const routes=`Version ${VERSION} · Direct: ${p2pOk?'ready':'unavailable'} · Relay: ${relayUp.size?[...relayUp].join(', '):'unavailable'} · Join requests heard: ${heard}`;
   $('roomTip').textContent=(!(p2pOk||relayN)?'Connecting to the game servers… ':
     (location.protocol==='file:'?'Friends open their own copy of this file, choose Join and type this code. ':'Send friends the invite link, or they can choose Join and type this code. '))+routes;
 }
@@ -262,8 +262,8 @@ function hostRelay(){
     let c,up=false;
     try{c=mqtt.connect(b.u,{...(b.o||{}),clientId:'snt-h-'+rid(10),clean:true,connectTimeout:8000,reconnectPeriod:4000,keepalive:30})}catch(e){return}
     relays[bi]=c;
-    c.on('connect',()=>{if(!up){up=true;relayN++;roomTip()}try{c.subscribe(TOP+code+'/up/+')}catch(e){}});
-    c.on('close',()=>{if(up){up=false;relayN--;roomTip()}});
+    c.on('connect',()=>{if(!up){up=true;relayN++;relayUp.add(b.n);roomTip()}try{c.subscribe(TOP+code+'/up/+')}catch(e){}});
+    c.on('close',()=>{if(up){up=false;relayN--;relayUp.delete(b.n);roomTip()}});
     c.on('message',(topic,buf)=>{
       const parts=topic.split('/');if(parts[2]!==code)return;
       let d;try{d=JSON.parse(buf.toString())}catch(e){return}
@@ -277,6 +277,7 @@ function onRelayMsg(bi,cid,d){
   if(!d||typeof d!=='object'||!/^[a-z0-9]{6,16}$/.test(cid||''))return;
   const e=rl[cid];
   if(d.t==='join'){
+    if(!e){heard++;roomTip()}
     if(e&&conns[e.slot]===e.link){e.last=performance.now();e.link.send(initFor(e.slot));return}
     if(!okJid(d.j)||d.j in jids)return;
     const link={kind:'relay',open:true,bi,cid,send:m=>pub(bi,TOP+code+'/down/'+cid,m),close(){this.open=false}};
@@ -307,7 +308,7 @@ function detach(slot,link){
   broadcast(rosterMsg());
 }
 function onConn(conn){
-  let slot=-1;
+  let slot=-1;heard++;roomTip();
   conn.on('data',d=>{
     if(!d||typeof d!=='object')return;
     if(slot<0){if(d.t==='join'&&okJid(d.j)&&!(d.j in jids))slot=attach(conn,d.j);return}
@@ -395,8 +396,8 @@ function sendHost(m){
 let p2pSt='',jstT=0;
 function joinStatus(){
   const j=$('jst');if(!j)return;
-  const rs=rst.filter(x=>x==='connected').length;
-  j.textContent=`Direct: ${p2pSt||'not available'} · Relay: ${rs?'connected to '+rs+' server'+(rs>1?'s':'')+', waiting for the host':rst.length&&rst.every(x=>x==='failed')?'blocked on this network':'connecting…'}`;
+  const up=BROKERS.filter((b,i)=>rst[i]==='connected').map(b=>b.n),rs=up.length;
+  j.textContent=`Version ${VERSION} · Direct: ${p2pSt||'not available'} · Relay: ${rs?'connected to '+up.join(', ')+', waiting for the host':rst.length&&rst.every(x=>x==='failed')?'blocked on this network':'connecting…'}`;
 }
 function clientJoin(c){
   c=c.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);

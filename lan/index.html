@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sintricks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#080808;--deep:#11161a;--panel:#12181d;--line:#37404A;--ink:#f2f4f5;--soft:#9aa4ad;--teal:#00B9AD}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Montserrat,system-ui,sans-serif;min-height:100vh}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{display:flex;align-items:baseline;gap:14px;padding:10px 18px;background:var(--deep);border-bottom:2px solid var(--teal);flex-wrap:wrap}
+h1{font:400 clamp(28px,4vw,42px)/1 'Bebas Neue',sans-serif;margin:0;color:var(--teal);letter-spacing:.5px}
+header span{color:var(--soft);font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;padding:12px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{display:grid;place-items:center}
+#wrap{position:relative;touch-action:none;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 10px 40px #000c}
+canvas{display:block}
+#ov{position:absolute;inset:0;display:grid;place-items:center;background:#080808e0;padding:12px;overflow:auto}
+#ov[hidden]{display:none}
+#net{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#12181d;border:1px solid #00B9AD;color:var(--ink);padding:8px 16px;border-radius:10px;font-weight:700;font-size:14px;z-index:2}
+#net[hidden]{display:none}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,3vw,26px);max-width:460px;width:100%;text-align:center}
+.box h2{font:400 clamp(30px,5vw,46px)/1 'Bebas Neue',sans-serif;margin:0 0 8px;color:var(--teal)}
+.box p{margin:0 0 12px}
+.box ol{margin:0 0 14px;text-align:start}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 12px}
+.btn{min-height:44px;padding:8px 18px;border:0;border-radius:10px;background:#ffffff1a;color:var(--ink);font-weight:700}
+.btn.pri{background:var(--teal);color:#080808}
+.btn:hover{filter:brightness(1.12)}
+input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#080808;color:var(--ink);width:11em}
+#jc{text-transform:uppercase;letter-spacing:3px;width:8em;text-align:center}
+.sm{font-size:13px;color:var(--soft)}
+.err{color:#ff9a9a;min-height:1.5em;margin:0!important}
+aside{display:grid;gap:12px}
+.pan{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.pan[hidden]{display:none}
+.pan h3{font:400 24px/1 'Bebas Neue',sans-serif;margin:0 0 8px;color:var(--teal);letter-spacing:.5px}
+.pan p{margin:8px 0 0}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+li{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;background:#ffffff08}
+li i{width:12px;height:12px;border-radius:50%;flex:none}
+li img{width:28px;height:28px;flex:none;margin:-4px 0}
+li .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li b{font-variant-numeric:tabular-nums}
+li .rk{color:var(--soft);width:1.4em;font-variant-numeric:tabular-nums}
+li.me{box-shadow:inset 0 0 0 1px var(--teal)}
+.code{font:400 40px/1 'Bebas Neue',sans-serif;letter-spacing:4px}
+.pw{color:var(--teal);font-weight:700;font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>Sintricks</h1><span>Office maze battle for up to 5 players · A Sintrex game</span></header>
+<main>
+  <div id="stage"><div id="wrap"><canvas id="cv"></canvas><div id="ov"></div><div id="net" hidden>Reconnecting to the game server…</div></div></div>
+  <aside>
+    <div class="pan" id="roomPan" hidden>
+      <h3>Game address</h3>
+      <div class="code" id="code" style="font-size:28px;letter-spacing:1px"></div>
+      <p class="sm" id="roomTip"></p>
+      <div class="row" style="justify-content:flex-start;margin:10px 0 0">
+        <button class="btn" id="copy">Copy game address</button>
+        <button class="btn pri" id="go" hidden>Start round</button>
+      </div>
+    </div>
+    <div class="pan"><h3 id="status">Scoreboard</h3><ol id="sb"></ol><p class="sm" id="hint"></p></div>
+    <div class="pan"><h3>Leaderboard</h3><ol id="lb"></ol><p class="sm" id="lbNote">Only the top scorer of each round makes the board. Everyone who plays shares it.</p></div>
+    <div class="pan sm">Arrow keys or WASD to move (swipe on a phone). Eat pellets for 10 points. Grab a big glowing power pellet to power up for 5 seconds: pellets are worth double, and catching another player gets you 20 points and sends them back to respawn after 3 seconds. Power pellets come back 10 seconds after being eaten. Each round lasts 3 minutes or until the pellets run out.<br><span id="ver"></span></div>
+  </aside>
+</main>
+<script>
+{
+const W=41,H=23,VERSION='3.0';
+const COL=[{n:'Teal',c:'#00B9AD'},{n:'Lime',c:'#b8f05a'},{n:'Sky',c:'#5aa9ff'},{n:'Pink',c:'#ff6fb1'},{n:'Orange',c:'#ffa24a'}];
+const DIRS=[{x:0,y:-1},{x:-1,y:0},{x:0,y:1},{x:1,y:0}];
+const PPOS=[{x:1,y:1},{x:39,y:1},{x:1,y:21},{x:39,y:21},{x:13,y:11},{x:27,y:11},{x:19,y:1},{x:21,y:21}];
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),wrap=$('wrap'),ov=$('ov');
+const bgC=document.createElement('canvas');
+const ICON=COL.map((c,i)=>{
+  const s=56,k=document.createElement('canvas');k.width=k.height=s;
+  const g=k.getContext('2d'),R=s*.3;
+  g.translate(s/2,s/2+R*.3);g.strokeStyle=g.fillStyle=c.c;g.lineWidth=R*.16;
+  const dot=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()};
+  for(const a of(i%2?[-.45,.45]:[0])){g.beginPath();g.moveTo(R*a*.6,-R*.8);g.lineTo(R*a,-R*1.3);g.stroke();dot(R*a,-R*1.3,R*.16)}
+  dot(0,0,R*.92);
+  g.fillStyle='#080808';g.beginPath();
+  if(g.roundRect)g.roundRect(-R*.6,-R*.42,R*1.2,R*.5,R*.25);else g.rect(-R*.6,-R*.42,R*1.2,R*.5);
+  g.fill();g.fillStyle='#fff';dot(-R*.26,-R*.17,R*.12);dot(R*.26,-R*.17,R*.12);
+  g.fillStyle='#080808';g.beginPath();g.ellipse(0,R*.4,R*.16,R*.07,0,0,Math.PI*2);g.fill();
+  return k.toDataURL();
+});
+const icon=s=>`<img src="${ICON[s]||ICON[0]}" alt="" width="28" height="28">`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const clean=n=>String(n==null?'':n).replace(/[\u0000-\u001f\u007f-\u009f<>]/g,'').trim().slice(0,16);
+
+
+let T=20,dpr=1,t=0,me=-1,ctrl=-1,nPlayers=0;
+let map=null,pel=null,left=0,pp=[],phase='idle',tm=0,round=0,lb=[],names=COL.map(c=>c.n);
+let P=[null,null,null,null,null],lastEv=-1,pelStr='',endKey='',endInfo=null,muted=false,pops=[],lastDir=-1,lastDirAt=0,myLast=0;
+
+/* ---------- sound ---------- */
+let ac=null;
+function beep(f,d,type='square',vol=.05,slide=0){
+  if(muted)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;
+    o.type=type;o.frequency.setValueAtTime(f,n);
+    if(slide)o.frequency.exponentialRampToValueAtTime(slide,n+d);
+    g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);
+    o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d);
+  }catch(e){}
+}
+const tune=a=>a.forEach((f,i)=>setTimeout(()=>beep(f,.16,'triangle',.06),i*120));
+
+/* ---------- connection to the office server ---------- */
+const okNames=n=>{const a=Array.isArray(n)?n:[];return COL.map((c,i)=>clean(a[i])||c.n)};
+const okLb=l=>(Array.isArray(l)?l:[]).filter(e=>e&&typeof e==='object').slice(0,10).map(e=>({n:clean(e.n)||'Player',s:Math.max(0,e.s|0),c:Math.abs(e.c|0)%5}));
+let ws=null,conn=false,wanted=false,addrs=[],lostT=0,retryT=0;
+function playerId(){
+  let id='';try{id=sessionStorage.getItem('sintricks-id')||''}catch(e){}
+  if(!/^[A-Za-z0-9_-]{8,40}$/.test(id)){id=Array.from(crypto.getRandomValues(new Uint8Array(15)),b=>'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[b&63]).join('');try{sessionStorage.setItem('sintricks-id',id)}catch(e){}}
+  return id;
+}
+const myId=playerId();
+function wsSend(m){if(ws&&ws.readyState===1){try{ws.send(JSON.stringify(m))}catch(e){}}}
+function connect(){
+  clearTimeout(retryT);
+  try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')}catch(e){retry();return}
+  ws.onopen=()=>{conn=true;lostT=0;$('net').hidden=true;if(wanted)wsSend({t:'hello',id:myId,v:VERSION})};
+  ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(x){return}onServer(d)};
+  ws.onclose=e=>{
+    conn=false;
+    if(e.code===4000){showOv(`<h2>Opened elsewhere</h2><p>You joined from another tab with the same session, so this one stopped.</p><div class="row"><button class="btn pri" data-act="reload">Reload</button></div>`);return}
+    retry();
+  };
+}
+function retry(){
+  conn=false;if(!lostT)lostT=Date.now();
+  if(Date.now()-lostT>20000){
+    $('net').hidden=true;
+    showOv(`<h2>Server not found</h2><p>Can't reach the Sintricks server. Check that the game window is still open on the computer running it, and that you are on the same network.</p><div class="row"><button class="btn pri" data-act="reload">Try again</button></div>`);
+    return;
+  }
+  $('net').hidden=false;
+  retryT=setTimeout(connect,1000);
+}
+function onServer(d){
+  if(!d||typeof d!=='object')return;
+  if(d.t==='welcome'){
+    if(d.v!==VERSION){showOv(`<h2>Please reload</h2><p>The server was updated. Reload this page to get the new version.</p><div class="row"><button class="btn pri" data-act="reload">Reload</button></div>`);return}
+    addrs=(Array.isArray(d.addrs)?d.addrs:[]).filter(a=>typeof a==='string'&&/^http:\/\/[0-9.]+:\d+$/.test(a));
+    lb=okLb(d.lb);applyMap(d.map,d.r);
+    $('roomTip').textContent=addrs.length?'Players on the same network open: '+addrs.join(' or '):'Players on the same network open this page\'s address.';
+    $('code').textContent=addrs.length?addrs[0].replace('http://',''):location.host;
+    $('roomPan').hidden=false;
+  }
+  else if(d.t==='you'){
+    me=Number.isInteger(d.you)?d.you:-1;
+    if(phase==='idle')phase='lobby';
+    if(!endInfo)hideOv();
+  }
+  else if(d.t==='map')applyMap(d.map,d.r);
+  else if(d.t==='lb')lb=okLb(d.lb);
+  else if(d.t==='s')applyState(d);
+}
+function applyMap(m,r){
+  if(!Array.isArray(m)||m.length!==H||!m.every(x=>typeof x==='string'&&x.length===W&&/^[#. ]+$/.test(x)))return;
+  map=m;round=r|0;pel=new Uint8Array(W*H);left=0;pelStr='';
+  pp=PPOS.map(q=>({x:q.x,y:q.y,on:true,rt:0}));
+  drawMaze(bgC.getContext('2d'));
+  P.forEach(p=>{if(p)p.snap=true});
+  if(endInfo){endInfo=null;endKey='';hideOv()}
+  myLast=0;
+}
+function applyState(d){
+  if(!map)return;
+  phase=String(d.ph);tm=+d.tm||0;ctrl=Number.isInteger(d.ctrl)?d.ctrl:-1;nPlayers=d.n|0;
+  names=okNames(d.nm);
+  const seen=new Set();
+  for(const a of Array.isArray(d.pl)?d.pl:[]){
+    if(!Array.isArray(a))continue;
+    const s=a[0]|0;if(s<0||s>4)continue;seen.add(s);
+    let v=P[s];if(!v)v=P[s]={slot:s,dx:+a[1],dy:+a[2],anim:0,alive:true};
+    const was=v.alive;
+    v.x=+a[1]||0;v.y=+a[2]||0;v.dir=DIRS[a[3]]||null;v.score=a[4]|0;v.power=+a[5]||0;v.alive=!!a[6];v.inv=!!a[7];v.deadT=+a[8]||0;
+    if(was&&!v.alive){v.deathX=v.dx;v.deathY=v.dy;v.deathAt=t}
+    if((!was&&v.alive)||v.snap){v.dx=v.x;v.dy=v.y;v.snap=false}
+  }
+  for(let s=0;s<5;s++)if(!seen.has(s))P[s]=null;
+  if(pel&&typeof d.pb==='string'&&d.pb!==pelStr){
+    pelStr=d.pb;left=0;
+    for(let i=0;i<W*H;i++){const n=parseInt(d.pb[i>>2]||'0',16);pel[i]=(n>>(i&3))&1;left+=pel[i]}
+  }
+  if(Array.isArray(d.pp))d.pp.forEach((o,i)=>{if(pp[i])pp[i].on=!!o});
+  const ev=(Array.isArray(d.ev)?d.ev:[]).filter(e=>Array.isArray(e)&&e[0]>0);
+  if(lastEv<0)lastEv=ev.reduce((m,e)=>Math.max(m,e[0]|0),0);
+  else{const fresh=ev.filter(e=>(e[0]|0)>lastEv);if(fresh.length){lastEv=Math.max(...fresh.map(e=>e[0]|0));handleEvents(fresh.map(e=>e.slice(1)))}}
+  if(phase==='end'&&d.end&&typeof d.end==='object'){
+    const e=d.end,k=[e.w,e.s,e.saved,e.name].join('|');
+    if(!endInfo){endKey=k;onEnd({w:e.w|0,s:e.s|0,sc:Array.isArray(e.sc)?e.sc:[],saved:!!e.saved,name:clean(e.name)})}
+    else if(k!==endKey){endKey=k;if(e.saved&&!endInfo.saved||e.w!==me){endInfo.saved=!!e.saved;endInfo.name=clean(e.name);renderEnd()}}
+  }else if(phase!=='end'&&endInfo){endInfo=null;endKey='';hideOv()}
+}
+
+/* ---------- shared ---------- */
+function handleEvents(ev){
+  for(const e of ev){
+    if(!Array.isArray(e))continue;
+    if(e[0]==='pow'){if(e[1]===me)beep(180,.45,'sawtooth',.05,720);else beep(520,.12,'triangle',.03)}
+    else if(e[0]==='eat'){
+      const a=e[1]|0,b=e[2]|0,v=P[b];
+      pops.push({x:+e[3]||0,y:+e[4]||0,txt:'+20',c:(COL[a]||COL[0]).c,t:1.2});
+      if(b===me)beep(620,.9,'sawtooth',.05,55);else if(a===me)beep(300,.3,'square',.05,1400);else beep(400,.15,'square',.03,200);
+    }
+    else if(e[0]==='go')tune([523,659,784]);
+  }
+}
+function onEnd(d){
+  phase='end';
+  endInfo={w:d.w|0,s:d.s|0,sc:Array.isArray(d.sc)?d.sc.slice(0,5):[],saved:!!d.saved,name:d.name||''};
+  if(d.w===me&&!d.saved)beep(1,.01);
+  tune([784,659,523,659,784,1047]);
+  renderEnd();
+}
+function renderEnd(){
+  if(!endInfo)return;
+  const e=endInfo;
+  const rows=e.sc.map(([s,sc])=>`<li class="${s===me?'me':''}">${icon(s)}<span class="nm">${esc(names[s]||'Player')}${s===me?' (you)':''}</span><b>${(sc|0).toLocaleString()}</b></li>`).join('');
+  let mid;
+  if(e.w<0)mid='<p>Nobody scored this round.</p>';
+  else if(!e.saved&&e.w===me)mid=`<p><b>You topped the round with ${e.s.toLocaleString()}!</b> Enter your name for the leaderboard.</p>
+    <form class="row" id="nf"><input type="text" id="nm" maxlength="16" placeholder="Your name" autocomplete="off"><button class="btn pri">Save</button></form>`;
+  else if(!e.saved)mid=`<p>${esc(names[e.w])} topped the round with ${e.s.toLocaleString()} and is entering their name…</p>`;
+  else mid=`<p><b>${esc(e.name||names[e.w])}</b> is on the leaderboard with ${e.s.toLocaleString()}.</p>`;
+  const foot=me>=0&&ctrl===me?`<div class="row"><button class="btn pri" data-act="next">Start next round</button></div>`:`<p class="sm">Waiting for ${ctrl>=0?esc(names[ctrl]):'a player'} to start the next round.</p>`;
+  showOv(`<h2>Round over</h2><ol>${rows}</ol>${mid}${foot}`,!(!e.saved&&e.w===me));
+  const f=$('nf');
+  if(f){
+    $('nm').value=names[me]&&!COL.some(c=>c.n===names[me])?names[me]:'';
+    $('nm').focus();
+    f.addEventListener('submit',ev=>{
+      ev.preventDefault();const n=clean($('nm').value);if(!n){$('nm').focus();return}
+      wsSend({t:'name',n});e.saved=true;e.name=n;renderEnd();
+    });
+  }
+}
+
+/* ---------- drawing ---------- */
+function resize(){
+  const hh=document.querySelector('header').offsetHeight;
+  const narrow=innerWidth<=900;
+  const aw=$('stage').clientWidth;
+  const ah=narrow?innerHeight*.62:innerHeight-hh-26;
+  T=Math.max(8,Math.floor(Math.min(aw/W,ah/H)));
+  dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=W*T*dpr;cv.height=H*T*dpr;cv.style.width=W*T+'px';cv.style.height=H*T+'px';
+  bgC.width=cv.width;bgC.height=cv.height;
+  if(map)drawMaze(bgC.getContext('2d'));
+}
+function drawMaze(g){
+  const p=T*.24,rr=T*.34,isW=(c,r)=>r>=0&&r<H&&c>=0&&c<W&&map[r][c]==='#';
+  const mk=col=>{
+    const m=document.createElement('canvas');m.width=bgC.width;m.height=bgC.height;
+    const x=m.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle=col;
+    for(let r=0;r<H;r++)for(let c=0;c<W;c++){
+      if(map[r][c]!=='#')continue;
+      const u=isW(c,r-1),d=isW(c,r+1),l=isW(c-1,r),R=isW(c+1,r);
+      const x0=c*T+(l?0:p),y0=r*T+(u?0:p),x1=(c+1)*T-(R?0:p),y1=(r+1)*T-(d?0:p);
+      x.beginPath();
+      if(x.roundRect)x.roundRect(x0,y0,x1-x0,y1-y0,[!u&&!l?rr:0,!u&&!R?rr:0,!d&&!R?rr:0,!d&&!l?rr:0]);
+      else x.rect(x0,y0,x1-x0,y1-y0);
+      x.fill();
+    }
+    return m;
+  };
+  const edge=mk('#00B9AD'),fill=mk('#161d22');
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,bgC.width,bgC.height);
+  const w=Math.max(1.2,T*.07)*dpr;
+  for(let a=0;a<16;a++)g.drawImage(edge,Math.cos(a*Math.PI/8)*w,Math.sin(a*Math.PI/8)*w);
+  g.drawImage(fill,0,0);
+}
+function circle(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function drawProbe(v){
+  const col=(COL[v.slot]||COL[0]).c,R=T*.44;
+  if(!v.alive){
+    if(v.deathAt==null)return;
+    const k=(t-v.deathAt)/1.2;if(k>1)return;
+    const cx=(v.deathX+.5)*T,cy=(v.deathY+.5)*T;
+    ctx.globalAlpha=1-k;ctx.fillStyle=col;
+    for(let i=0;i<10;i++){const a=i*Math.PI/5;circle(cx+Math.cos(a)*k*T*1.3,cy+Math.sin(a)*k*T*1.3,R*.3*(1-k)+1.5)}
+    ctx.globalAlpha=1;return;
+  }
+  const cx=(v.dx+.5)*T,cy=(v.dy+.5)*T;
+  const inv=v.inv;
+  if(inv&&Math.floor(t*10)%2)ctx.globalAlpha=.35;
+  const ga=ctx.globalAlpha,pw=v.power>0,flash=pw&&v.power<2&&Math.floor(t*8)%2;
+  ctx.save();ctx.translate(cx,cy);
+  if(pw){
+    ctx.globalAlpha=ga*.35;ctx.fillStyle=col;circle(0,0,R*(1.55+.15*Math.sin(t*10)));
+    ctx.globalAlpha=ga;ctx.strokeStyle=flash?'#ffffff':col;ctx.lineWidth=Math.max(2,T*.1);
+    ctx.beginPath();ctx.arc(0,0,R*1.25,0,Math.PI*2);ctx.stroke();
+    ctx.scale(1.15,1.15);
+  }
+  const mv=v.dir?Math.sin(v.anim||0)*.07:Math.sin(t*3+v.slot)*.03;
+  ctx.scale(1+mv,1-mv);
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=Math.max(1.2,T*.07);
+  const ants=v.slot%2?[-.45,.45]:[0];
+  for(const a of ants){ctx.beginPath();ctx.moveTo(R*a*.6,-R*.8);ctx.lineTo(R*a,-R*1.3);ctx.stroke();circle(R*a,-R*1.3,R*.14)}
+  circle(0,0,R*.92);
+  ctx.fillStyle='#080808';ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(-R*.6,-R*.42,R*1.2,R*.5,R*.25);else ctx.rect(-R*.6,-R*.42,R*1.2,R*.5);
+  ctx.fill();
+  const d=v.dir||{x:0,y:0},ex=d.x*R*.14,ey=d.y*R*.06;
+  ctx.fillStyle=pw?'#ff4d4d':'#ffffff';circle(-R*.26+ex,-R*.17+ey,R*.12);circle(R*.26+ex,-R*.17+ey,R*.12);
+  ctx.fillStyle='#080808';ctx.beginPath();ctx.ellipse(0,R*.4,R*.16,R*.05+(v.dir?R*.09*Math.abs(Math.sin(v.anim||0)):0),0,0,Math.PI*2);ctx.fill();
+  ctx.restore();ctx.globalAlpha=1;
+  const label=v.slot===me?'You':names[v.slot];
+  ctx.font=`600 ${Math.max(9,T*.48)}px Montserrat,sans-serif`;ctx.textAlign='center';ctx.textBaseline='bottom';
+  ctx.lineWidth=3;ctx.strokeStyle='#080808';ctx.strokeText(label,cx,cy-R*1.55);
+  ctx.fillStyle=v.slot===me?'#ffffff':col;ctx.fillText(label,cx,cy-R*1.55);
+}
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#080808';ctx.fillRect(0,0,W*T,H*T);
+  if(!map)return;
+  ctx.drawImage(bgC,0,0,W*T,H*T);
+  ctx.fillStyle='#aab3bb';
+  const pr=Math.max(1.3,T*.09);
+  if(pel)for(let i=0;i<W*H;i++)if(pel[i])circle((i%W+.5)*T,((i/W|0)+.5)*T,pr);
+  for(const q of pp)if(q.on){
+    const k=Math.sin(t*6);
+    ctx.fillStyle='#00B9AD44';circle((q.x+.5)*T,(q.y+.5)*T,T*(.46+.06*k));
+    ctx.fillStyle='#5fe3d9';circle((q.x+.5)*T,(q.y+.5)*T,T*(.28+.04*k));
+  }
+  for(const v of P)if(v&&v.slot!==me)drawProbe(v);
+  if(P[me])drawProbe(P[me]);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const o of pops){
+    ctx.globalAlpha=Math.min(1,o.t*2);ctx.fillStyle=o.c;ctx.font=`${T*.8}px 'Bebas Neue',sans-serif`;
+    ctx.fillText(o.txt,(o.x+.5)*T,(o.y+.5-(1.2-o.t))*T);
+  }
+  ctx.globalAlpha=1;
+  let b='';
+  if(phase==='count')b=String(Math.max(1,Math.ceil(tm)));
+  else if(phase==='lobby')b=me>=0&&ctrl===me?'Press Start round when everyone is in':ctrl>=0?'Waiting for '+names[ctrl]+' to start':'Waiting for players';
+  else if(phase==='play'&&tm<=10)b=String(Math.ceil(tm));
+  if(b){
+    const big=phase!=='lobby';
+    ctx.font=`${big?T*2.6:Math.max(16,T*1.1)}px 'Bebas Neue',sans-serif`;
+    ctx.lineWidth=Math.max(3,T*.25);ctx.strokeStyle='#080808';ctx.strokeText(b,W*T/2,(H/2+.55)*T);
+    ctx.fillStyle='#00B9AD';ctx.fillText(b,W*T/2,(H/2+.55)*T);
+  }
+}
+
+/* ---------- side panel ---------- */
+let sideCache='';
+function side(){
+  const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+  const st=!conn?'Reconnecting…':phase==='play'?`Round ${round} · ${fmt(tm)} left`:phase==='count'?`Round ${round} starting`:phase==='end'?`Round ${round} over`:phase==='lobby'?'Waiting to start':'Scoreboard';
+  const pl=P.filter(Boolean).sort((a,b)=>b.score-a.score);
+  const sb=pl.length?pl.map(v=>`<li class="${v.slot===me?'me':''}">${icon(v.slot)}<span class="nm">${esc(names[v.slot])}${v.slot===me?' (you)':''}</span>${!v.alive?`<span class="pw">Respawn ${Math.max(1,Math.ceil(v.deadT||0))}</span>`:v.power>0?'<span class="pw">POWER</span>':''}<b>${v.score.toLocaleString()}</b></li>`).join(''):'<li class="sm">No players yet.</li>';
+  const lbh=lb.length?lb.map((e,i)=>`<li><span class="rk">${i+1}</span>${icon(e.c)}<span class="nm">${esc(e.n)}</span><b>${e.s.toLocaleString()}</b></li>`).join(''):'<li class="sm">No scores yet. Win a round to get on the board.</li>';
+  const mine=P[me];
+  const hint=mine&&mine.power>0?"You're powered up. Catch another player!":me<0&&phase!=='idle'?'The game is full (5 players), so you are watching. You can join when someone leaves.':me>=0&&ctrl===me&&(phase==='lobby'||phase==='end')?'You start the rounds: press the button when everyone is in.':'';
+  const goTxt=me>=0&&ctrl===me&&(phase==='lobby'||phase==='end')?(phase==='lobby'?'Start round':'Start next round'):me<0&&phase!=='idle'&&nPlayers<5?'Join the game':'';
+  const key=[st,sb,lbh,hint,goTxt].join('|');
+  if(key===sideCache)return;sideCache=key;
+  $('status').textContent=st;$('sb').innerHTML=sb;$('lb').innerHTML=lbh;$('hint').textContent=hint;
+  $('go').hidden=!goTxt;$('go').textContent=goTxt;
+  $('lbNote').textContent='Only the top scorer of each round makes the board. Everyone who plays shares it.';
+}
+
+/* ---------- overlay + home ---------- */
+function showOv(html,focusBtn=true){ov.innerHTML=`<div class="box">${html}</div>`;ov.hidden=false;if(focusBtn){const b=ov.querySelector('.pri');if(b)b.focus()}}
+function hideOv(){ov.hidden=true;ov.innerHTML=''}
+function home(){
+  showOv(`<h2>Sintricks</h2>
+    <p>Up to 5 players race around the network eating pellets. Grab a power pellet and you can eat the other players.</p>
+    <div class="row"><button class="btn pri" data-act="join">Join the game</button></div>
+    <p class="sm">Everyone on this office network plays in the same game.</p>`);
+}
+function joinGame(){beep(1,.01);wanted=true;lastEv=-1;wsSend({t:'hello',id:myId,v:VERSION});hideOv()}
+ov.addEventListener('click',e=>{
+  const a=e.target.closest('button')?.dataset.act;if(!a)return;
+  if(a==='join')joinGame();
+  else if(a==='next')wsSend({t:'start'});
+  else if(a==='reload')location.reload();
+});
+$('go').addEventListener('click',()=>{if(me<0)joinGame();else wsSend({t:'start'})});
+$('copy').addEventListener('click',async()=>{
+  const link=addrs[0]||location.origin;
+  try{await navigator.clipboard.writeText(link);$('copy').textContent='Address copied'}catch(e){$('copy').textContent=link.replace('http://','')}
+  setTimeout(()=>{$('copy').textContent='Copy game address'},2000);
+});
+
+/* ---------- input ---------- */
+function input(di){
+  if(me<0||phase==='idle')return;
+  const now=performance.now();
+  if(di!==lastDir||now-lastDirAt>80){wsSend({t:'dir',d:di});lastDir=di;lastDirAt=now}
+}
+const KEYS={ArrowUp:0,KeyW:0,ArrowLeft:1,KeyA:1,ArrowDown:2,KeyS:2,ArrowRight:3,KeyD:3};
+addEventListener('keydown',e=>{
+  if(e.target&&e.target.tagName==='INPUT')return;
+  if(e.code==='KeyM'){muted=!muted;return}
+  const k=KEYS[e.code];if(k===undefined)return;
+  e.preventDefault();input(k);
+});
+let sw=null;
+wrap.addEventListener('touchstart',e=>{const x=e.changedTouches[0];sw={x:x.clientX,y:x.clientY}},{passive:true});
+wrap.addEventListener('touchmove',e=>{
+  if(!sw||me<0||!ov.hidden)return;e.preventDefault();
+  const x=e.changedTouches[0],dx=x.clientX-sw.x,dy=x.clientY-sw.y;
+  if(Math.hypot(dx,dy)>16){input(Math.abs(dx)>Math.abs(dy)?(dx>0?3:1):(dy>0?2:0));sw={x:x.clientX,y:x.clientY}}
+},{passive:false});
+wrap.addEventListener('touchend',()=>{sw=null});
+addEventListener('resize',resize);
+
+/* ---------- loop ---------- */
+let last=performance.now(),sideT=0;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+  for(const v of P){
+    if(!v)continue;
+    let dx=v.x-v.dx;if(dx>W/2)dx-=W;else if(dx<-W/2)dx+=W;
+    const dy=v.y-v.dy;
+    if(Math.abs(dx)>3||Math.abs(dy)>3){v.dx=v.x;v.dy=v.y}
+    else{const k=Math.min(1,dt*25);v.dx+=dx*k;v.dy+=dy*k;if(v.dx<-.5)v.dx+=W;else if(v.dx>W-.5)v.dx-=W}
+    if(v.dir&&v.alive)v.anim=(v.anim||0)+dt*14;
+  }
+  pops=pops.filter(o=>(o.t-=dt)>0);
+  const mine=P[me];
+  if(mine){if(mine.score>myLast&&phase==='play'){const g=mine.score-myLast;if(g===10||g===20){mine.ch=!mine.ch;beep(mine.ch?440:520,.05,'triangle',.03)}}myLast=mine.score}
+  draw();
+  sideT-=dt;if(sideT<=0){sideT=.2;side()}
+  requestAnimationFrame(frame);
+}
+$('ver').textContent='Version '+VERSION;
+resize();home();connect();
+if(document.fonts)document.fonts.ready.then(resize);
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

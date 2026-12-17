@@ -4,6 +4,10 @@ An online maze battle for up to 5 players, in a single HTML file. No install and
 
 ## Play
 
+**Office network version (recommended, no lag):** see [`lan/`](lan/). One computer runs `Sintricks.exe` and everyone on the same network plays in their browser.
+
+**Online version:** the `index.html` in this folder, which connects through Firebase.
+
 - **Online:** turn on GitHub Pages (Settings → Pages → Deploy from branch → `main` / root), then open the Pages link.
 - **Offline copy:** download `index.html` and open it in any modern browser.
 

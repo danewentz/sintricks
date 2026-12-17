@@ -5,7 +5,7 @@ import { networkInterfaces } from 'os';
 import { readFileSync, writeFileSync } from 'fs';
 import { join as pjoin, dirname } from 'path';
 
-const VERSION = '3.0';
+const VERSION = '3.1';
 const W = 41, H = 23, ROUND = Number(process.env.SINTRICKS_ROUND) || 180, POWER = 5, PP_RESPAWN = 10, MAXP = 5;
 const COLN = ['Teal', 'Lime', 'Sky', 'Pink', 'Orange'];
 const DIRS = [{ x: 0, y: -1 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 0 }];
@@ -16,6 +16,7 @@ const PPOS = [{ x: 1, y: 1 }, { x: 39, y: 1 }, { x: 1, y: 21 }, { x: 39, y: 21 }
 const compiled = import.meta.dir.includes('$bunfs') || import.meta.dir.includes('~BUN');
 const BASE = process.env.SINTRICKS_DATA || (compiled ? dirname(process.execPath) : import.meta.dir);
 const LBFILE = pjoin(BASE, 'sintricks-leaderboard.json');
+const LB_URL = process.env.LEADERBOARD_URL || '';  // optional Firebase Realtime Database URL (cloud version)
 
 const clean = n => String(n == null ? '' : n).replace(/[\u0000-\u001f\u007f-\u009f<>]/g, '').trim().slice(0, 16);
 const okId = j => typeof j === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(j);
@@ -31,11 +32,32 @@ const sockOf = [null, null, null, null, null];
 const idOf = [null, null, null, null, null];
 const recent = {};                  // player id -> {slot, score, round, name, until}
 
+// Optional: keep the leaderboard in a Firebase Realtime Database (used by the cloud version).
+const tidyLb = a => (Array.isArray(a) ? a : a && typeof a === 'object' ? Object.values(a) : [])
+  .filter(e => e && typeof e.s === 'number' && typeof e.n === 'string').map(e => ({ n: clean(e.n) || 'Player', s: Math.max(0, e.s | 0), c: Math.abs(e.c | 0) % 5, d: Math.max(0, Math.floor(Number(e.d) || 0)) }))
+  .sort((x, y) => y.s - x.s).slice(0, 10);
+async function pullLb() {
+  if (!LB_URL) return;
+  try { const r = await fetch(LB_URL); if (r.ok) { lb = tidyLb(await r.json()); send(null, { t: 'lb', lb }); } } catch (e) { console.log('  (Could not load the leaderboard: ' + e.message + ')'); }
+}
+async function pushLb(entry) {
+  try {
+    let cur = [];
+    try { const r = await fetch(LB_URL); if (r.ok) cur = tidyLb(await r.json()); } catch (e) {}
+    const key = e => e.n + '|' + e.s + '|' + e.d;
+    const seen = new Set(cur.map(key));
+    for (const e of [...lb, entry]) if (e && !seen.has(key(e))) { cur.push(e); seen.add(key(e)); }
+    lb = tidyLb(cur);
+    await fetch(LB_URL, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(lb) });
+    send(null, { t: 'lb', lb });
+  } catch (e) { console.log('  (Could not save the leaderboard: ' + e.message + ')'); }
+}
 function loadLb() {
+  if (LB_URL) return [];
   try { const a = JSON.parse(readFileSync(LBFILE, 'utf8')); return Array.isArray(a) ? a.filter(e => e && typeof e.s === 'number').slice(0, 10) : []; }
   catch (e) { return []; }
 }
-function saveLb() { try { writeFileSync(LBFILE, JSON.stringify(lb, null, 1)); } catch (e) { console.log('  (Could not save the leaderboard file: ' + e.message + ')'); } }
+function saveLb(entry) { if (LB_URL) { pushLb(entry); return; } try { writeFileSync(LBFILE, JSON.stringify(lb, null, 1)); } catch (e) { console.log('  (Could not save the leaderboard file: ' + e.message + ')'); } }
 
 /* ---------- maze ---------- */
 function genMaze() {
@@ -155,9 +177,10 @@ function saveName(n) {
   if (!award) return;
   const a = award, nm = clean(n) || names[a.slot] || COLN[a.slot];
   award = null;
-  lb.push({ n: nm, s: a.score, c: a.slot, d: Date.now() });
+  const entry = { n: nm, s: a.score, c: a.slot, d: Date.now() };
+  lb.push(entry);
   lb.sort((x, y) => y.s - x.s); lb = lb.slice(0, 10);
-  saveLb();
+  saveLb(entry);
   if (P[a.slot]) names[a.slot] = nm;
   if (endInfo) { endInfo.saved = true; endInfo.name = nm; }
   send(null, { t: 'lb', lb });
@@ -250,6 +273,8 @@ for (let tries = 0; tries < 10 && !server; tries++) {
 if (!server) { console.log('Could not start: ports 3000-3009 are all in use.'); process.exit(1); }
 
 buildRound();
+pullLb();
+if (LB_URL) setInterval(() => { if (clients.size) pullLb(); }, 120000);
 let last = performance.now(), pubT = 0;
 setInterval(() => {
   const now = performance.now(); let el = Math.min(1, (now - last) / 1000); last = now;
@@ -268,7 +293,7 @@ ${addrs.length ? addrs.map(a => '     ' + a).join('\n') : '     (no network foun
   On this computer you can also use  http://localhost:${port}
 
   Keep this window open while you play. Close it to stop the game.
-  Leaderboard file: ${LBFILE}
+  Leaderboard: ${LB_URL ? 'Firebase database' : LBFILE}
 `);
 if (!process.env.SINTRICKS_NO_BROWSER) {
   try {

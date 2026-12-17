@@ -56,7 +56,7 @@ li.me{box-shadow:inset 0 0 0 1px var(--teal)}
 </style>
 </head>
 <body>
-<header><h1>Sintricks</h1><span>Office maze battle for up to 5 players · A Sintrex game</span></header>
+<header><h1>Sintricks</h1><span>Maze battle for up to 5 players · A Sintrex game</span></header>
 <main>
   <div id="stage"><div id="wrap"><canvas id="cv"></canvas><div id="ov"></div><div id="net" hidden>Reconnecting to the game server…</div></div></div>
   <aside>
@@ -76,7 +76,7 @@ li.me{box-shadow:inset 0 0 0 1px var(--teal)}
 </main>
 <script>
 {
-const W=41,H=23,VERSION='3.0';
+const W=41,H=23,VERSION='3.1';
 const COL=[{n:'Teal',c:'#00B9AD'},{n:'Lime',c:'#b8f05a'},{n:'Sky',c:'#5aa9ff'},{n:'Pink',c:'#ff6fb1'},{n:'Orange',c:'#ffa24a'}];
 const DIRS=[{x:0,y:-1},{x:-1,y:0},{x:0,y:1},{x:1,y:0}];
 const PPOS=[{x:1,y:1},{x:39,y:1},{x:1,y:21},{x:39,y:21},{x:13,y:11},{x:27,y:11},{x:19,y:1},{x:21,y:21}];
@@ -147,7 +147,7 @@ function retry(){
   conn=false;if(!lostT)lostT=Date.now();
   if(Date.now()-lostT>20000){
     $('net').hidden=true;
-    showOv(`<h2>Server not found</h2><p>Can't reach the Sintricks server. Check that the game window is still open on the computer running it, and that you are on the same network.</p><div class="row"><button class="btn pri" data-act="reload">Try again</button></div>`);
+    showOv(`<h2>Server not found</h2><p>Can't reach the Sintricks server. Check your internet connection. If the game runs on an office computer, check that its window is still open and that you are on the same network.</p><div class="row"><button class="btn pri" data-act="reload">Try again</button></div>`);
     return;
   }
   $('net').hidden=false;
@@ -157,10 +157,11 @@ function onServer(d){
   if(!d||typeof d!=='object')return;
   if(d.t==='welcome'){
     if(d.v!==VERSION){showOv(`<h2>Please reload</h2><p>The server was updated. Reload this page to get the new version.</p><div class="row"><button class="btn pri" data-act="reload">Reload</button></div>`);return}
-    addrs=(Array.isArray(d.addrs)?d.addrs:[]).filter(a=>typeof a==='string'&&/^http:\/\/[0-9.]+:\d+$/.test(a));
+    const local=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    addrs=local?(Array.isArray(d.addrs)?d.addrs:[]).filter(a=>typeof a==='string'&&/^http:\/\/[0-9.]+:\d+$/.test(a)):[location.origin];
     lb=okLb(d.lb);applyMap(d.map,d.r);
-    $('roomTip').textContent=addrs.length?'Players on the same network open: '+addrs.join(' or '):'Players on the same network open this page\'s address.';
-    $('code').textContent=addrs.length?addrs[0].replace('http://',''):location.host;
+    $('roomTip').textContent=addrs.length?'Everyone opens: '+addrs.join(' or '):'Everyone opens this page\'s address.';
+    $('code').textContent=addrs.length?addrs[0].replace(/^https?:\/\//,''):location.host;
     $('roomPan').hidden=false;
   }
   else if(d.t==='you'){
@@ -386,7 +387,7 @@ function home(){
   showOv(`<h2>Sintricks</h2>
     <p>Up to 5 players race around the network eating pellets. Grab a power pellet and you can eat the other players.</p>
     <div class="row"><button class="btn pri" data-act="join">Join the game</button></div>
-    <p class="sm">Everyone on this office network plays in the same game.</p>`);
+    <p class="sm">Everyone who opens this address plays in the same game.</p>`);
 }
 function joinGame(){beep(1,.01);wanted=true;lastEv=-1;wsSend({t:'hello',id:myId,v:VERSION});hideOv()}
 ov.addEventListener('click',e=>{
@@ -398,7 +399,7 @@ ov.addEventListener('click',e=>{
 $('go').addEventListener('click',()=>{if(me<0)joinGame();else wsSend({t:'start'})});
 $('copy').addEventListener('click',async()=>{
   const link=addrs[0]||location.origin;
-  try{await navigator.clipboard.writeText(link);$('copy').textContent='Address copied'}catch(e){$('copy').textContent=link.replace('http://','')}
+  try{await navigator.clipboard.writeText(link);$('copy').textContent='Address copied'}catch(e){$('copy').textContent=link.replace(/^https?:\/\//,'')}
   setTimeout(()=>{$('copy').textContent='Copy game address'},2000);
 });
 
